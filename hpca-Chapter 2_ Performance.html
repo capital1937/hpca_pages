@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HPCA Chapter 2: Performance</title>
+<meta name="claude:search" content="Study notes for chapter 2 of CS6290 High Performance Computer Architecture: latency and throughput, speedup, benchmarks, geometric mean, the Iron law and Amdahl’s law, with time bars, sliders and short quizzes.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f5;--card:#fff;--ink:#17202e;--mute:#586478;--line:#d3d9e3;--acc:#4438b0;--cpu:#b56a00;--st:#2b8049;--tot:#c23a32;--note:#fff3d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121722;--card:#1b2231;--ink:#e8ecf4;--mute:#a3aec2;--line:#323c50;--acc:#a79dff;--cpu:#f0b43c;--st:#62c886;--tot:#ff7a70;--note:#3a3020}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121722;--card:#1b2231;--ink:#e8ecf4;--mute:#a3aec2;--line:#323c50;--acc:#a79dff;--cpu:#f0b43c;--st:#62c886;--tot:#ff7a70;--note:#3a3020}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:4rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.06rem/1.55 'Source Sans 3',system-ui,sans-serif}
+main,header{max-width:48rem;margin:auto;padding:0 1rem}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.15}
+h1{font-size:clamp(2rem,7vw,3.2rem);margin:2rem 0 .3rem}h2{font-size:1.6rem;margin:2.8rem 0 .8rem;border-top:3px solid var(--ink);padding-top:.6rem}h3{font-size:1.12rem;margin:0 0 .4rem}
+h3 small{color:var(--acc);font:600 .85rem 'Source Sans 3',sans-serif;margin-right:.5rem}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);display:flex;gap:1rem;overflow-x:auto;padding:.7rem max(1rem,calc(50% - 23rem));z-index:2;border-bottom:1px solid var(--line);white-space:nowrap}
+a{color:var(--acc);font-weight:600;text-decoration:none}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;margin:.8rem 0}
+.c p,.c ul,.c ol{margin:.4rem 0}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem}
+.g>div{border-left:4px solid var(--acc);background:var(--card);padding:.5rem .8rem}
+.g b{display:block;font:800 1.6rem 'Bricolage Grotesque',sans-serif}
+.f{font:800 clamp(1.5rem,6vw,2.3rem) 'Bricolage Grotesque',serif;text-align:center;margin:.6rem}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:.35rem .6rem;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+button{font:inherit;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:.4rem .8rem;margin:.2rem .3rem .2rem 0;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:var(--acc)}button:focus-visible{outline:3px solid var(--acc)}
+button.ok{border-color:var(--st);background:var(--st);color:var(--card)}button.no{border-color:var(--tot);color:var(--tot)}
+.q{border:2px dashed var(--acc)}
+footer{color:var(--mute);margin:3rem 0 2rem}
+.b{display:flex;height:2rem;margin:.2rem 0 .7rem}.b span{overflow:hidden;white-space:nowrap;font-size:.85rem;line-height:2rem;text-align:center;color:var(--card);border-right:2px solid var(--card)}
+</style>
+</head>
+<body>
+<header><h1>Measuring Performance</h1><p>CS6290 HPCA, Chapter 2. Notes from 15 March 2025, 11:23.</p></header>
+<nav><a href="#lt">Latency and throughput</a><a href="#su">Speedup</a><a href="#bm">Benchmarks</a><a href="#sum">Summarizing</a><a href="#iron">Iron law</a><a href="#am">Amdahl</a><a href="#tr">Trade-offs</a></nav>
+<main>
+<h2 id="lt">Latency and throughput</h2>
+<div class="c"><h3><small>Vid 25</small>What’s ahead</h3><p>Latency and throughput measure a computer’s performance. Later topics look at benchmarks and a few general methods to improve performance.</p></div>
+<div class="c"><h3><small>Vid 26</small>Definitions</h3><div class="g"><div><b>Latency</b>time taken to complete something, from start to done</div><div><b>Throughput</b>number of operations done per second</div></div></div>
+<div class="c"><h3><small>Vid 27 and 28</small>Latency is not always 1 / throughput</h3><p>Throughput can be increased by <b>replicating processing units</b> (or by other techniques). Try it, with each unit taking 2 s per operation:</p><label>Units: <b id="uv"></b><input type="range" id="u" min="1" max="8" value="1"></label><p id="uo"></p></div>
+<div class="c q" id="q1"><h3>Practice question</h3></div>
+
+<h2 id="su">Speedup</h2>
+<div class="c"><h3><small>Vid 29</small>Comparing processors X and Y</h3><div class="f">N = speed(X) / speed(Y)</div><p>= throughput(X) / throughput(Y)<br>= latency(Y) / latency(X)</p></div>
+<div class="c"><h3><small>Vid 30 to 34</small>Reading a speedup</h3><div class="g"><div><b>&gt; 1</b>a real speedup: lower latency or higher throughput</div><div><b>&lt; 1</b>the new thing is slower than the old</div></div></div>
+<div class="c q" id="q2"><h3>Practice question</h3></div>
+
+<h2 id="bm">Benchmarks</h2>
+<div class="c"><h3><small>Vid 35</small>Performance on what workload?</h3><p>Performance is 1 / execution time, but execution time on <b>what workload</b>? We could run actual user data, but which programs should we run? How do we get that data? What guarantees that all users perform the same computations? So instead of actual workloads, we use <b>benchmark workloads</b>.</p></div>
+<div class="c"><h3><small>Vid 36</small>Benchmarks</h3><p>Workloads (programs and input data) that users and companies have <b>agreed upon</b> to measure performance. Usually there is not just one program but a <b>benchmark suite</b>: multiple programs, each representative of some type of app, along with their input data.</p></div>
+<div class="c"><h3><small>Vid 37</small>Four types</h3>
+<p><b>1. Real applications.</b> The most representative, but the most difficult to set up. On a computer we are still building, it is hard to set up a full OS with graphics cards, hard drives and so on, so we can’t run a web browser or database. Used on machines already on the market for consumers.</p>
+<p><b>2. Kernels.</b> Find the most time-consuming part of an application, such as a loop, and use it to test performance. In early development we may have no compiler, so even a kernel is hard to run. Once a prototype is built, we can use kernels to measure it.</p>
+<p><b>3. Synthetic benchmarks.</b> Similar to kernels but simpler to compile. Good for design studies of potential new machines, not so good for reporting performance to others.</p>
+<p><b>4. Peak performance.</b> Compare machines by how many instructions per second they can execute in theory, not by running programs. Usually used for marketing; says little about real applications.</p></div>
+<div class="c q" id="q3"><h3><small>Vid 38 and 39</small>Benchmarks quiz</h3></div>
+<div class="c"><h3><small>Vid 40</small>Benchmark standards</h3><p>Standards organizations take input from user groups, academic experts and manufacturers, and publish benchmark suites with instructions for producing representative measurements.</p><ul><li><b>TPC</b>: databases, web servers, data mining and transaction processing</li><li><b>EEMBC</b>: embedded processing</li><li><b>SPEC</b>: typically engineering workloads and raw processors; processor-oriented rather than I/O-intensive</li></ul></div>
+
+<h2 id="sum">Summarizing performance</h2>
+<div class="c"><h3><small>Vid 41</small>Use the geometric mean for ratios</h3><div class="scroll"><table><tr><th></th><th>Comp X</th><th>Comp Y</th><th>Speedup of X over Y</th></tr><tr><td>App A</td><td>9</td><td>18</td><td>2</td></tr><tr><td>App B</td><td>10</td><td>7</td><td>0.7</td></tr><tr><td>App C</td><td>5</td><td>11</td><td>2.2</td></tr><tr><th>Average</th><td>8</td><td>12</td><td>1.5</td></tr><tr><th>Geo mean</th><td>7.66</td><td>11.15</td><td>1.455</td></tr></table></div>
+<p>Ratio of average times: 12 / 8 = <b>1.5</b>. Averaging the speedups, (2 + 0.7 + 2.2) / 3 = 1.63, is <b>wrong</b>: we can’t take the average of ratios. To work with speedups, take their <b>geometric mean</b>, which equals the ratio of the geometric means of execution times:</p><div class="f">∛(2 × 0.7 × 2.2) = ∛(18·7·11) / ∛(9·10·5)</div></div>
+<div class="c q" id="q4"><h3><small>Vid 42</small>Speedup quiz</h3></div>
+<div class="c"><h3><small>Vid 43</small>Why</h3><p>We don’t have actual execution times, so we can’t average them and take the ratio. All we can do is the geometric mean: √(2 × 8) = <b>4</b>.</p></div>
+
+<h2 id="iron">Iron law of performance</h2>
+<div class="c"><h3><small>Vid 44</small>CPU time</h3><div class="f">Instructions × CPI × clock period</div>
+<div class="g"><div><b>Instructions</b>in the program. Affected by algorithm, compiler, instruction set</div><div><b>CPI</b>clocks per instruction. Affected by instruction set, processor design</div><div><b>Clock period</b>Affected by processor design, circuit design, transistor physics</div></div>
+<p>Splitting CPU time this way lets us think about different aspects of architecture and surrounding areas that we can change.</p><ul><li>A <b>simpler instruction set</b> might need more instructions for an algorithm, but CPI and clock cycle time can be lower than with a complex one.</li><li>Several techniques spend fewer cycles per instruction without changing the instruction set.</li><li>A design doing very small tasks per clock lowers cycle time, possibly at the cost of more clocks per instruction.</li><li>A good <b>processor design</b> balances CPI and clock period. A good <b>ISA</b> balances instruction count and CPI.</li></ul></div>
+<div class="c q" id="q5"><h3><small>Vid 45 and 46</small>Quiz</h3></div>
+<div class="c"><h3><small>Vid 47</small>Different instruction types</h3><div class="f">CPU time = Σ (ICᵢ × CPIᵢ) × T</div><p>ICᵢ: instruction count of type i. CPIᵢ: clocks per instruction of type i. T: clock period.</p></div>
+<div class="c"><h3><small>Vid 48 and 49</small>Worked example</h3><p>50 B instructions at 4 GHz: 10 B branches (CPI 4), 15 B loads (CPI 2), 5 B stores (CPI 3), and the remaining 20 B integer adds (CPI 1). Find the CPU time.</p><details><summary>Show solution</summary><p>10 + 7.5 + 3.75 + 5 = <b>26.25 s</b></p><div id="e1"></div></details></div>
+
+<h2 id="am">Amdahl’s law</h2>
+<div class="c"><h3><small>Vid 50</small>Speeding up only part of a program</h3><p>Use it when only some part of the program, or only some instructions, get faster.</p><div class="f">Speedup = 1 / ((1 − F) + F / S)</div><p><b>F</b>: fraction of the <i>original execution time</i> affected by the enhancement. <b>S</b>: speedup of that part.</p>
+<label>F = <b id="fv"></b><input type="range" id="f" min="0" max="100" value="10"></label><label>S = <b id="sv"></b><input type="range" id="s" min="1" max="20" step=".2" value="20"></label><p>Before</p><div id="a0"></div><p>After</p><div id="a1"></div><p id="ao"></p></div>
+<div class="c"><h3><small>Vid 51 and 52</small>Amdahl quiz</h3><p>50 B instructions at 2 GHz. Branch CPI improves from 4 to 2. What is the overall speedup?</p><div class="scroll"><table><tr><th>Type</th><th>% of instructions</th><th>CPI</th></tr><tr><td>Int</td><td>40</td><td>1</td></tr><tr><td>Branch</td><td>20</td><td>4</td></tr><tr><td>Load</td><td>30</td><td>2</td></tr><tr><td>Store</td><td>10</td><td>3</td></tr></table></div><details><summary>Show solution</summary>
+<p>Before: (0.4 + 0.2·4 + 0.3·2 + 0.1·3) × 50 B / 2 GHz = 52.5 s</p><div id="e2"></div><p>After: (0.4 + 0.2·2 + 0.3·2 + 0.1·3) × 50 B / 2 GHz = 42.5 s</p><div id="e3"></div><p>Speedup = old time / new time = <b>1.24</b></p><p>Or use Amdahl’s equation: find the share of time spent in branches (0.8 / 2.1 = 0.38) and plug it in with S = 2.</p></details></div>
+<div class="c"><h3><small>Vid 53</small>Implication: make the common case fast</h3><p>A small improvement on a large part of execution time beats a big improvement on a small part.</p><div class="g"><div><b>1.105</b>20× on 10% of time: 1 / (0.9 + 0.1/20)</div><div><b>1.43</b>1.6× on 80% of time: 1 / (0.2 + 0.8/1.6)</div></div><p>Even a theoretical <b>infinite</b> speedup on 10% of time gives only 1 / 0.9 = 1.111, about 11%.</p></div>
+<div class="c"><h3><small>Vid 54</small>Which one improvement would you choose?</h3><p>The processor runs at 2 GHz. Share of total execution time: int 40% (CPI 1), branch 20% (CPI 4), load 30% (CPI 2), store 10% (CPI 3).</p><div id="q6"></div>
+<details><summary>Show all three</summary><p>Branch CPI 4 → 3: 1 / (0.8 + 0.2/1.33) = <b>1.05</b><br>Clock 2 → 2.3 GHz: 2.3 / 2 = 1 / (0 + 1/1.15) = <b>1.15</b><br>Store CPI 3 → 2: 1 / (0.9 + 0.1/1.5) = <b>1.0345</b></p></details></div>
+
+<h2 id="tr">Trade-offs</h2>
+<div class="c"><h3><small>Vid 55</small>Lhadma’s law</h3><p>“Amdahl” spelled backwards: while improving the common case, don’t mess up the uncommon case too badly. Here 90% of time gets 2× faster, but the other 10% gets 10× slower.</p><p>Before</p><div id="l0"></div><p>After</p><div id="l1"></div><p>Speedup = 1 / (0.9/2 + 0.1/0.1) = <b>0.6897</b>. A huge worsening of even a small part can cause an overall slowdown.</p></div>
+<div class="c"><h3><small>Vid 56</small>Law of diminishing returns</h3><p>Each generation speeds up the &amp; part by 2×.</p><p>Gen 1</p><div id="d1"></div><p>Gen 2: 1 / (0.5 + 0.5/2) = <b>1.33</b> over gen 1</p><div id="d2"></div><p>Gen 3: 1 / (0.67 + 0.33/2) = <b>1.2</b> over gen 2</p><div id="d3"></div><p>Early speedups are easy. Getting the same speedup again on the same thing is very difficult and adds less value, because what has been improved is now a smaller share of execution time. Improving the * part is now much cheaper and gives better results. So <b>don’t go overboard improving the same thing</b>: reassess what dominates execution time.</p></div>
+<div class="c"><h3><small>Vid 57</small>Next: pipelining</h3><p>We now know how to measure and compare performance, and that overall improvement needs a careful balance: improve one aspect without messing up another. Before more advanced methods for performance and efficiency, we look at pipelining.</p></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function quiz(id,q,opts,a,why){const d=$(id),p=document.createElement('p'),o=document.createElement('p');p.textContent=q;d.append(p);opts.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{d.querySelectorAll('button').forEach(x=>x.className='');b.className=i==a?'ok':'no';o.textContent=i==a?'Correct. '+why:'Not quite, try again.'};d.append(b)});o.setAttribute('aria-live','polite');d.append(o)}
+quiz('q1','4 units each take 2 s per task. What are the latency and throughput?',['2 s, 2 tasks/s','0.5 s, 2 tasks/s','2 s, 0.5 tasks/s'],0,'Each task still takes 2 s, but 4 finish every 2 s.');
+quiz('q2','Old system takes 6 s, new takes 8 s. Speedup of new over old?',['1.33','0.75','2'],1,'6 / 8 = 0.75, so the new one is slower.');
+quiz('q3','Which uses code from real applications, but not all of it?',['Actual workload mix','Application kernel','Synthetic benchmark','Application suite','Peak performance'],1,'A kernel is real code cut down. Peak performance uses no code. Synthetic code is written just for testing. A suite uses all the code of real apps, and an actual workload mix is similar but follows real user usage.');
+quiz('q4','A new laptop has speedup 2 on homework formatting and 8 on virus scan. Overall speedup?',['5','4','8','10'],1,'Geometric mean: √16.');
+quiz('q5','3 B instructions, 2 cycles each, 3 GHz. Execution time?',['1 s','2 s','4.5 s','18 s'],1,'3 B × 2 / 3 GHz.');
+quiz('q6','You can do only one. Which?',['Branch CPI 4 to 3','Clock 2 to 2.3 GHz','Store CPI 3 to 2'],1,'The clock affects 100% of execution time.');
+const C=['--acc','--cpu','--st','--tot'];
+function bar(id,parts,total){$(id).innerHTML='<div class="b">'+parts.map(([n,v],i)=>`<span style="width:${v/total*100}%;background:var(${C[i]})" title="${n}: ${+v.toFixed(2)}">${n}</span>`).join('')+'</div>'}
+const T=(a,b,c,d)=>[['Int',a],['Branch',b],['Load',c],['Store',d]];
+bar('e1',T(5,10,7.5,3.75),26.25);bar('e2',T(10,20,15,7.5),52.5);bar('e3',T(10,10,15,7.5),52.5);
+bar('l0',[['90% common',90],['10%',10]],145);bar('l1',[['common',45],['uncommon',100]],145);
+[8,4,2].forEach((v,i)=>bar('d'+(i+1),[['* part',8],['& part',v]],16));
+function units(){const n=+$('u').value;$('uv').textContent=n;$('uo').textContent=`Latency stays 2 s. Throughput is ${n/2} operations per second (1 / latency would be 0.5).`}
+function amd(){const f=$('f').value/100,s=+$('s').value;$('fv').textContent=Math.round(f*100)+'%';$('sv').textContent=s+'×';bar('a0',[['rest',1-f],['F',f]],1);bar('a1',[['rest',1-f],['F/S',f/s]],1);$('ao').textContent=`Overall speedup ${(1/(1-f+f/s)).toFixed(3)}×. Limit with infinite S: ${f<1?(1/(1-f)).toFixed(3)+'×':'none'}.`}
+$('u').oninput=units;$('f').oninput=$('s').oninput=amd;units();amd();
+</script>
+</body>
+</html>

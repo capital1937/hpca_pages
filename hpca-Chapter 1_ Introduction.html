@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HPCA Chapter 1: Introduction</title>
+<meta name="claude:search" content="Study notes for chapter 1 of CS6290 High Performance Computer Architecture. Covers Moore's law, the memory wall, processor power and chip cost, with interactive charts, a wafer yield picture and short quizzes.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f5;--card:#fff;--ink:#17202e;--mute:#586478;--line:#d3d9e3;--acc:#4438b0;--cpu:#b56a00;--st:#2b8049;--tot:#c23a32;--note:#fff3d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121722;--card:#1b2231;--ink:#e8ecf4;--mute:#a3aec2;--line:#323c50;--acc:#a79dff;--cpu:#f0b43c;--st:#62c886;--tot:#ff7a70;--note:#3a3020}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121722;--card:#1b2231;--ink:#e8ecf4;--mute:#a3aec2;--line:#323c50;--acc:#a79dff;--cpu:#f0b43c;--st:#62c886;--tot:#ff7a70;--note:#3a3020}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:4rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.06rem/1.55 'Source Sans 3',system-ui,sans-serif}
+main,header{max-width:48rem;margin:auto;padding:0 1rem}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.15}
+h1{font-size:clamp(2rem,7vw,3.2rem);margin:2rem 0 .3rem}h2{font-size:1.6rem;margin:2.8rem 0 .8rem;border-top:3px solid var(--ink);padding-top:.6rem}h3{font-size:1.12rem;margin:0 0 .4rem}
+h3 small{color:var(--acc);font:600 .85rem 'Source Sans 3',sans-serif;margin-right:.5rem}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);display:flex;gap:1rem;overflow-x:auto;padding:.7rem max(1rem,calc(50% - 23rem));z-index:2;border-bottom:1px solid var(--line);white-space:nowrap}
+a{color:var(--acc);font-weight:600;text-decoration:none}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;margin:.8rem 0}
+.c p,.c ul,.c ol{margin:.4rem 0}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem}
+.g>div{border-left:4px solid var(--acc);background:var(--card);padding:.5rem .8rem}
+.g b{display:block;font:800 1.6rem 'Bricolage Grotesque',sans-serif}
+.f{font:800 clamp(1.5rem,6vw,2.3rem) 'Bricolage Grotesque',serif;text-align:center;margin:.6rem}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:.35rem .6rem;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+button{font:inherit;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:.4rem .8rem;margin:.2rem .3rem .2rem 0;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:var(--acc)}button:focus-visible{outline:3px solid var(--acc)}
+button.ok{border-color:var(--st);background:var(--st);color:var(--card)}button.no{border-color:var(--tot);color:var(--tot)}
+.q{border:2px dashed var(--acc)}
+footer{color:var(--mute);margin:3rem 0 2rem}
+</style>
+</head>
+<body>
+<header>
+<h1>High Performance Computer Architecture</h1>
+<p>Chapter 1. Notes from 13 March 2025, 20:56.</p>
+<p>This is CS6290 HPCA at Georgia Tech. In this course we will look at <b>how modern processor cores work</b>, <b>how they access memory</b>, and <b>how we put them together in a multicore chip</b>. Before that, let’s see what computer architecture is.</p>
+</header>
+<nav><a href="#what">Purpose</a><a href="#moore">Moore’s law</a><a href="#wall">Memory wall</a><a href="#perf">Performance</a><a href="#power">Power</a><a href="#cost">Yield and cost</a><a href="#end">Outro</a></nav>
+<main>
+
+<h2 id="what">What and why</h2>
+<div class="c"><h3><small>Vid 2</small>What is computer architecture?</h3><p>Designing a computer that is <b>well suited for its purpose</b>.</p></div>
+<div class="c"><h3><small>Vid 3</small>Why do we need it?</h3>
+<ol><li><b>Improve performance</b>, for whatever definition of performance: speed, battery life, size, weight, energy efficiency etc.</li>
+<li><b>Improve some abilities</b> of the computer, like adding 3D graphics support, adding debugging support, improving security etc.</li></ol>
+<p>Point 1 is about making computers <b>faster, smaller and cheaper</b>. Point 2 is about <b>adding features</b>.</p>
+<p>We do these with advancements in <b>computer fabrication technology</b> and in <b>circuit design</b>. Computer architecture is about using these two advancements to design faster, smaller, cheaper, more secure, energy-efficient computers.</p></div>
+<div class="c q" id="q1"><h3><small>Vid 4 and 5</small>Quick quiz</h3></div>
+
+<h2 id="moore">Designing for the future</h2>
+<div class="c"><h3><small>Vid 6</small>Design for tomorrow’s technology</h3><p>If we design with current technology and parts, by the time we complete the design we would have an <b>obsolete computer</b>. Fabrication technology moves so fast that we must <b>anticipate the future technology</b> and design for it. One trend that helps us anticipate is <b>Moore’s law</b>.</p></div>
+<div class="c"><h3><small>Vid 7</small>Moore’s law</h3><p>Every <b>18–24 months</b>, we get <b>2× the transistors on the same area</b>. For architects, this means that every 18–24 months we are expected to deliver:</p>
+<div class="g"><div><b>2×</b>processor speed</div><div><b>½×</b>energy per operation</div><div><b>2×</b>memory capacity</div></div>
+<p>The law held from 1971 to 2007 (the year of the lecture).</p>
+</div>
+<div class="c q" id="q2"><h3><small>Vid 8 and 9</small>Speed doubling quiz</h3></div>
+
+<h2 id="wall">The memory wall</h2>
+<div class="c"><h3><small>Vid 10</small>Processors outrun memory</h3>
+<div class="g"><div><b>2×</b>instructions per second, every 2 years</div><div><b>2×</b>memory capacity, every 2 years</div><div><b>1.1×</b>memory latency improvement, every 2 years</div></div>
+<p>Memory speed not keeping up with what the processor needs is called the <b>memory wall</b>. To mitigate it we use <b>caches</b>, as a sort of stairs up the wall.</p>
+<p><b>Years:</b> the processor–memory gap started opening around <b>1980</b> and widened quickly through the 1980s and 1990s. The name “memory wall” comes from a <b>1995</b> paper by Wm. Wulf and Sally McKee. Growth in single-processor speed slowed sharply around <b>2003 to 2005</b>, so the 2× speed trend describes the period before that.</p>
+<svg id="mw" viewBox="0 0 600 260" role="img" aria-label="CPU speed rising much faster than memory speed"></svg>
+<label>Years: <b id="yv"></b><input type="range" id="yr" min="4" max="20" step="2" value="10"></label><p id="gap"></p>
+</div>
+
+<h2 id="perf">Speed, cost and power</h2>
+<div class="c"><h3><small>Vid 11</small>What we mean by processor performance</h3><ul><li><b>Speed</b>: number of instructions finished in a second</li><li><b>Cost</b>: of fabrication</li><li><b>Power</b>: lower means longer battery life and a smaller form factor</li></ul>
+<p>With a technology advance, we choose what to improve based on the application:</p>
+<div class="scroll"><table><tr><th>Choice</th><th>Speed</th><th>Cost</th><th>Power</th></tr><tr><td>Go faster</td><td>2×</td><td>1×</td><td>1×</td></tr><tr><td>Save money and power</td><td>1.1×</td><td>0.5×</td><td>0.5×</td></tr></table></div></div>
+<div class="c"><h3><small>Vid 12 and 13</small>Which processor makes the worst laptop?</h3>
+<div class="scroll"><table><tr><th>Name</th><th>Performance</th><th>Battery life</th><th>Weight</th><th>Cost ($)</th></tr><tr><td>Crawlium</td><td>0.1</td><td>30 hrs</td><td>12 g</td><td>10</td></tr><tr><td>Slowium</td><td>0.5</td><td>15 hrs</td><td>50 g</td><td>30</td></tr><tr><td>Laptium</td><td>1</td><td>5 hrs</td><td>100 g</td><td>100</td></tr><tr><td>Fastium</td><td>1.5</td><td>1 hr</td><td>500 g</td><td>200</td></tr><tr><td>Hotium</td><td>2</td><td>15 min</td><td>1.5 kg</td><td>500</td></tr><tr><td>Burnium</td><td>4</td><td>2 min</td><td>2 kg</td><td>5000</td></tr></table></div></div>
+<div class="c q" id="q3"></div>
+
+<h2 id="power">Power consumption</h2>
+<div class="c"><h3><small>Vid 14</small>Two types</h3><div class="g"><div><b>Dynamic</b>(active) power, spent on switching</div><div><b>Static</b>power, lost to leakage</div></div></div>
+<div class="c"><h3><small>Vid 15</small>Active power</h3><div class="f">P = ½ C V² f α</div>
+<p><b>C</b>: capacitance, roughly proportional to chip area. <b>V</b>: voltage. <b>f</b>: frequency. <b>α</b>: activity factor.</p>
+<p><b>The idea.</b> Transistors are now half the size, so we build twice the capability (two cores) in the old area. Capacitance stays the same. We want better performance and lower power, so we try frequency +25% and voltage −20%: 0.8² × 1.25 = <b>0.80× power</b>.</p>
+<p><b>The catch.</b> Raising frequency normally needs a <i>higher</i> voltage for correct operation.</p>
+<p><b>The way out.</b> Smaller transistors need lower gate voltages, so the same frequency works at a lower voltage. We can lower voltage a bit (0.9×) <i>and</i> raise frequency a bit (1.1×) with the transistors still operating properly.</p>
+<div class="g"><div><b>≈90%</b>power (0.81 × 1.1 = 0.89)</div><div><b>1.1×</b>frequency</div><div><b>2×</b>compute capacity</div></div></div>
+<div class="c"><h3><small>Vid 16</small>Static power</h3><p>We would like to cut voltage a lot to reduce dynamic power. What stops us is <b>leakage power</b>, also called static power. The <b>optimal voltage</b> is the one that minimizes <b>total</b> power (static + dynamic).</p>
+<svg id="pw" viewBox="0 0 600 260" role="img" aria-label="Static, dynamic and total power against voltage"></svg>
+<p><b style="color:var(--cpu)">Dynamic</b>, <b style="color:var(--st)">static</b>, <b style="color:var(--tot)">total</b>. Horizontal axis: supply voltage. The dashed line marks the minimum total. Shapes are illustrative.</p>
+</div>
+<div class="c q"><h3><small>Vid 17</small>Active power quiz</h3><p>At 1 V and 2 GHz the chip uses 30 W. Find the most power-efficient setting, and the power at highest performance. Try the settings:</p>
+<div id="vf"></div><p class="f" id="res" aria-live="polite"></p></div>
+<div class="c"><h3><small>Vid 18</small>Answer</h3><p><b>Most efficient:</b> lowest voltage and frequency.<br>30 × (0.9² / 1²) × (1.8 / 2) = <b>21.9 W</b></p><p><b>Highest performance:</b><br>30 × 1.5² × (3 / 2) = <b>101.3 W</b></p>
+<p>That is about <b>4.6× the power for 67% more speed</b>. This is a main reason we use multiple lower-frequency cores instead of one higher-frequency core (it pays off when the software can run in parallel).</p>
+</div>
+
+<h2 id="cost">Yield and cost</h2>
+<div class="c"><h3><small>Vid 19 and 20</small>Fabrication yield</h3><div class="f">Yield = working chips / total chips</div><p>Counted per wafer. Bigger chips have <b>worse yield</b> because of small manufacturing defects.</p></div>
+<div class="c"><h3><small>Vid 21</small>Fabrication cost example</h3><p>A wafer costs <b>$5000</b> to fabricate and cut, and has <b>10 defects</b>.<br>Chip cost = $5000 / good chips per wafer. Pick a size:</p>
+<div id="sz"></div><svg id="wf" viewBox="0 0 300 300" style="max-width:20rem;margin:auto" role="img" aria-label="Wafer with defective chips highlighted"></svg><p id="wt" aria-live="polite" style="text-align:center"></p>
+<div class="scroll"><table><tr><th>Name</th><th>Size (per wafer)</th><th>Cost per good chip</th></tr><tr><td>Small</td><td>X (400)</td><td>5000 / (400 − 10) = $12.8</td></tr><tr><td>Medium</td><td>4X (96)</td><td>5000 / (96 − 10) = $58.1</td></tr><tr><td>Large</td><td>16X (20)</td><td>5000 / 11 = $454.5 (two defects share a chip)</td></tr></table></div>
+
+<p>Cost rises <b>much faster than area</b>. So with each new technology generation (half-size transistors) we have two choices:</p>
+<ol><li>Make the same chip in a smaller area, at much lower cost.</li><li>Make a chip of the same area, twice as powerful, at the same cost.</li></ol></div>
+<div class="c"><h3><small>Vid 22 and 23</small>Manufacturing cost quiz</h3><p>A watch processor (WP) is 1 mm². A laptop processor (LP) is 100 mm².</p></div>
+<div class="c q" id="q4"></div>
+
+<h2 id="end">Outro</h2>
+<div class="c"><h3><small>Vid 24</small>What comes next</h3><p>Computer architecture is about building computers that are better suited for their purpose. Coming parts of the course cover techniques to improve <b>performance, energy efficiency and cost</b>. Before that, we will see how to <b>measure</b> performance and other characteristics of designs: we need numbers that express our intuitive notion of a “better” computer.</p></div>
+
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function quiz(id,q,opts,a,why){const d=$(id),p=document.createElement('p'),o=document.createElement('p');p.textContent=q;d.append(p);opts.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{d.querySelectorAll('button').forEach(x=>x.className='');b.className=i==a?'ok':'no';o.textContent=i==a?'Correct. '+why:'Not quite, try again.'};d.append(b)});o.setAttribute('aria-live','polite');d.append(o)}
+quiz('q1','Which of these adds an ability rather than improving performance?',['Longer battery life','3D graphics support','Smaller size','Higher speed'],1,'It is a new feature (point 2).');
+quiz('q2','Speed doubles every 2 years. Your design ships in 6 years. How much faster than today should you plan for?',['3×','6×','8×','12×'],2,'Three doublings: 2 × 2 × 2.');
+quiz('q3','Pick the worst laptop processor.',['Crawlium','Laptium','Hotium','Burnium'],3,'Crawlium and Burnium are both extremes, but some may want a Crawlium type for cost and portability. Burnium is irrational on cost-to-performance and portability.');
+quiz('q4','cost(LP)  ?  100 × cost(WP)',['<','=','>'],2,'LP costs more than 100× WP because the bigger chip has lower yield.');
+function plot(id,series,x0,x1,max,extra){const X=x=>40+(x-x0)/(x1-x0)*540,Y=y=>230-y/max*210;$(id).innerHTML='<path d="M40 10V230H590" fill="none" stroke="currentColor"/>'+series.map(([f,c])=>{let p='';for(let i=0;i<=60;i++){const x=x0+(x1-x0)*i/60;p+=(i?'L':'M')+X(x)+' '+Y(f(x))}return `<path d="${p}" fill="none" stroke="var(${c})" stroke-width="3"/>`}).join('')+extra(X,Y)}
+function wall(){const n=+$('yr').value,c=t=>2**(t/2),m=t=>1.1**(t/2);$('yv').textContent=n;plot('mw',[[c,'--cpu'],[m,'--acc']],0,n,c(n),(X,Y)=>`<text x="580" y="20" text-anchor="end">CPU ${c(n).toFixed(0)}×</text><text x="580" y="${Y(m(n))-8}" text-anchor="end">Memory ${m(n).toFixed(1)}×</text><text x="44" y="20">Speed</text><text x="300" y="252">Time (years)</text>`);$('gap').textContent=`After ${n} years the gap is about ${(c(n)/m(n)).toFixed(0)}×.`}
+$('yr').oninput=wall;wall();
+const dy=v=>v*v,st=v=>.6/(v*v);
+plot('pw',[[dy,'--cpu'],[st,'--st'],[v=>dy(v)+st(v),'--tot']],.5,1.6,3,(X,Y)=>{const v=.6**.25;return `<path d="M${X(v)} ${Y(dy(v)+st(v))}V230" stroke="var(--tot)" stroke-dasharray="5 5"/><text x="44" y="16">Power</text><text x="${X(v)}" y="250" text-anchor="middle">Optimal voltage</text>`});
+function pick(box,labels,fn,start){labels.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{$(box).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b));fn(i)};$(box).append(b);if(i==start)b.click()})}
+const V=[.9,1,1.1,1.2,1.3,1.4,1.5],F=[1.8,2,2.2,2.4,2.6,2.8,3];
+pick('vf',V.map((v,i)=>v+' V, '+F[i]+' GHz'),i=>$('res').textContent=(30*V[i]**2*F[i]/2).toFixed(1)+' W',1);
+const D=[[.05,.1],[.31,.18],[.72,.07],[.14,.4],[.55,.33],[.91,.46],[.27,.66],[.63,.71],[.45,.89],[.5,.94]],S=[[20,20,12.8],[12,8,58.1],[5,4,454.5]];
+pick('sz',['Small (X)','Medium (4X)','Large (16X)'],k=>{const [c,r,cost]=S[k],bad=new Set(D.map(([x,y])=>Math.floor(y*r)*c+Math.floor(x*c)));let s='';for(let i=0;i<c*r;i++)s+=`<rect x="${i%c*300/c+1}" y="${Math.floor(i/c)*300/r+1}" width="${300/c-2}" height="${300/r-2}" fill="var(${bad.has(i)?'--tot':'--line'})"/>`;s+=D.map(([x,y])=>`<circle cx="${x*300}" cy="${y*300}" r="3" fill="var(--ink)"/>`).join('');$('wf').innerHTML=s;const good=c*r-bad.size;$('wt').textContent=`${good} good of ${c*r}: yield ${(100*good/c/r).toFixed(1)}%, $${cost} per chip (wafer drawn as a square)`},0);
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HPCA Chapter 3: Pipelining</title>
+<meta name="claude:search" content="Study notes for chapter 3 of CS6290 High Performance Computer Architecture on pipelining: stalls, flushes, control and data dependencies, hazards, forwarding and pipeline depth, with step-through tables, sliders and quizzes.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f5;--card:#fff;--ink:#17202e;--mute:#586478;--line:#d3d9e3;--acc:#4438b0;--cpu:#b56a00;--st:#2b8049;--tot:#c23a32;--note:#fff3d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121722;--card:#1b2231;--ink:#e8ecf4;--mute:#a3aec2;--line:#323c50;--acc:#a79dff;--cpu:#f0b43c;--st:#62c886;--tot:#ff7a70;--note:#3a3020}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121722;--card:#1b2231;--ink:#e8ecf4;--mute:#a3aec2;--line:#323c50;--acc:#a79dff;--cpu:#f0b43c;--st:#62c886;--tot:#ff7a70;--note:#3a3020}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:4rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.06rem/1.55 'Source Sans 3',system-ui,sans-serif}
+main,header{max-width:48rem;margin:auto;padding:0 1rem}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.15}
+h1{font-size:clamp(2rem,7vw,3.2rem);margin:2rem 0 .3rem}h2{font-size:1.6rem;margin:2.8rem 0 .8rem;border-top:3px solid var(--ink);padding-top:.6rem}h3{font-size:1.12rem;margin:0 0 .4rem}
+h3 small{color:var(--acc);font:600 .85rem 'Source Sans 3',sans-serif;margin-right:.5rem}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);display:flex;gap:1rem;overflow-x:auto;padding:.7rem max(1rem,calc(50% - 23rem));z-index:2;border-bottom:1px solid var(--line);white-space:nowrap}
+a{color:var(--acc);font-weight:600;text-decoration:none}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;margin:.8rem 0}
+.c p,.c ul,.c ol{margin:.4rem 0}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem}
+.g>div{border-left:4px solid var(--acc);background:var(--card);padding:.5rem .8rem}
+.g b{display:block;font:800 1.6rem 'Bricolage Grotesque',sans-serif}
+.f{font:800 clamp(1.5rem,6vw,2.3rem) 'Bricolage Grotesque',serif;text-align:center;margin:.6rem}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:.35rem .6rem;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+button{font:inherit;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:.4rem .8rem;margin:.2rem .3rem .2rem 0;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:var(--acc)}button:focus-visible{outline:3px solid var(--acc)}
+button.ok{border-color:var(--st);background:var(--st);color:var(--card)}button.no{border-color:var(--tot);color:var(--tot)}
+.q{border:2px dashed var(--acc)}
+footer{color:var(--mute);margin:3rem 0 2rem}
+.b{display:flex;height:2rem;margin:.2rem 0 .7rem}.b span{overflow:hidden;white-space:nowrap;font-size:.85rem;line-height:2rem;text-align:center;color:var(--card);border-right:2px solid var(--card)}
+pre{overflow-x:auto;background:var(--bg);padding:.7rem;border-radius:8px}td.x{color:var(--tot);text-decoration:line-through}td.u{color:var(--mute);background:var(--line)}
+</style>
+</head>
+<body>
+<header><h1>Pipelining</h1><p>CS6290 HPCA, Chapter 3. Notes from Tuesday, 18 March 2025, 8:41 PM.</p></header>
+<nav><a href="#basic">Basics</a><a href="#stall">Stalls and flushes</a><a href="#ctrl">Control</a><a href="#data">Data</a><a href="#haz">Hazards</a><a href="#fix">Handling</a><a href="#depth">Depth</a></nav>
+<main>
+<h2 id="basic">Pipeline basics</h2>
+<div class="c"><h3><small>Vid 59 and 60</small>Why review pipelining</h3><p>This lesson reviews pipelining in a way that sets the stage for more advanced topics in computer architecture, starting with a pipelining example from real life.</p></div>
+<div class="c"><h3><small>Vid 61</small>Pipelining in a processor</h3>
+<svg class="dp" viewBox="60 60 1250 615" role="img" aria-label="Datapath: PC to instruction memory, then decode and registers, ALU, data memory, and write-back to the registers">
+<style>.dp text{fill:var(--ink);font-size:50px;font-weight:600;text-anchor:middle}</style>
+<g fill="none" stroke="var(--st)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M103 265L135 269L118 510L90 509Z"/>
+<path d="M130 378L204 381M178 357L205 381L184 405"/>
+<path d="M232 248Q320 240 412 244L390 508L218 513Z"/>
+<path d="M400 376L464 368M440 348L466 368L442 394"/>
+<path d="M411 370Q438 292 498 242M474 243L500 240L493 266"/>
+<path d="M490 185Q496 150 530 148Q560 126 600 136Q640 124 672 140Q720 132 746 150Q778 166 768 190Q780 218 744 218Q718 246 680 234Q640 252 600 236Q570 254 540 232Q500 238 496 214Q480 200 490 185Z"/>
+<path d="M770 185Q808 184 807 220L805 294M791 262L805 297L831 254"/>
+<path d="M490 298Q590 292 690 298L672 483L473 488Z"/>
+<path d="M690 350L748 347M678 416L732 412"/>
+<path d="M760 303L800 325L852 353L838 479L740 502L742 430L795 414L752 368Z"/>
+<path d="M848 403L930 401"/>
+<path d="M930 401L933 335Q940 296 988 292M968 278L990 292L970 310"/>
+<path d="M930 401L927 445Q932 464 955 463L1070 453L1225 455Q1242 448 1244 420L1250 390"/>
+<path d="M998 182V166L1232 160M1224 164L1216 380Q1190 390 1160 384T1100 386T1040 386T988 384L998 182"/>
+<path d="M1222 282Q1248 280 1248 320L1250 385M1236 355L1250 388L1265 355"/>
+<path d="M1250 392L1286 396L1258 592Q1225 604 1180 598L880 632L600 652Q455 660 436 590Q425 540 432 480Q436 447 462 445M443 428L464 445L446 470"/>
+</g>
+<text x="108" y="208">PC</text><text x="330" y="200">IMEM</text><text x="625" y="112">DECODE</text><text x="582" y="408">REGS</text><text x="800" y="578">ALU</text><text x="1108" y="285">DMEM</text>
+</svg>
+<div class="g"><div><b>Fetch</b>PC, IMEM</div><div><b>Read</b>Decode, registers</div><div><b>ALU</b>compute</div><div><b>Mem</b>DMEM</div><div><b>Write</b>result back to registers</div></div>
+<p>Without a pipeline, each instruction takes <b>20 ns</b> and we get one output every 20 ns. With pipelining, latency is the same (<b>20 ns per instruction</b>) but we get one output every <b>4 ns</b> (throughput 1 instruction / 4 ns).</p><div id="t1"></div></div>
+<div class="c q" id="q1"><h3><small>Vid 62 and 63</small>Practice question: laundry</h3></div>
+<div class="c q" id="q2"><h3><small>Vid 64 and 65</small>Instruction pipelining quiz</h3></div>
+
+<h2 id="stall">Stalls and flushes</h2>
+<div class="c"><h3><small>Vid 66</small>Pipeline CPI</h3><p>Pipeline CPI is greater than or equal to 1, and usually <b>greater than 1</b> because of pipeline stalls.</p></div>
+<div class="c"><h3><small>Vid 67</small>How stalls occur</h3><p>ADD R2,R1,1 needs R1, which LW is still loading. Assume LW can write a register and another instruction can read it in the same cycle (write in the 1st half, read in the 2nd half). Then we have <b>two stall cycles</b>.</p><div id="t2"></div></div>
+<div class="c"><h3><small>Vid 68</small>Flushes</h3><p>Flushes are an additional source of CPI above 1. Here the right address to fetch from is known at the <b>end of the ALU stage</b>, and from the next clock we fetch from there. Everything fetched in the meantime is wasted, so it is made invalid, and this bubble propagates.</p><div id="t3"></div></div>
+
+<h2 id="ctrl">Control dependencies</h2>
+<div class="c"><h3><small>Vid 69</small>Branches and jumps</h3><p>The branch and jump problems above are <b>control dependencies</b>.</p>
+<pre>ADD r1, r1, r2
+BEQ r1, r3, Label
+    ; code section 1
+    ADD r2, r3, r4
+    SUB r5, r6, r8
+    ...
+Label:
+    ; code section 2
+    MUL r5, r6, r8
+    ...</pre>
+<p>Code sections 1 and 2 depend on the BEQ: their execution depends on its result. So we don’t know whether to fetch these instructions until the branch is resolved.</p>
+<p><b>Example:</b> 20% of instructions are branches and slightly more than half are taken. A taken branch flushes 2 stages (the penalty for guessing wrong), so CPI = 1 + 0.1 × 2 = <b>1.2</b>. More taken branches and a bigger penalty mean higher CPI. Modern processors have deep pipelines and resolve branches some stages in, so we need <b>good branch prediction</b> to keep CPI low.</p>
+<label>Taken branches: <b id="bv"></b><input type="range" id="br" min="0" max="40" value="10"></label><label>Penalty: <b id="pv"></b><input type="range" id="pe" min="1" max="20" value="2"></label><p class="f" id="cpi"></p></div>
+<div class="c q" id="q3"><h3><small>Vid 70 and 71</small>Control dependency quiz</h3><ul><li>25% of instructions are taken branches or jumps</li><li>10-stage pipeline</li><li>The correct target is computed in the 6th stage</li><li>Everything else flows smoothly as far as CPI is concerned</li></ul></div>
+
+<h2 id="data">Data dependencies</h2>
+<div class="c"><h3><small>Vid 72</small>They can stall the pipeline too</h3><pre>ADD R1, R2, R3
+SUB R7, R1, R8
+MUL R1, R5, R6</pre><div class="scroll"><table><tr><th>Type</th><th>Between</th><th>Also called</th></tr><tr><td>RAW (read after write)</td><td>ADD → SUB</td><td>Flow, true</td></tr><tr><td>WAW (write after write)</td><td>ADD → MUL</td><td>Output; a false or name dependence</td></tr><tr><td>WAR (write after read)</td><td>SUB → MUL</td><td>Anti; a false or name dependence</td></tr></table></div>
+<p><b>What about RAR?</b> In ADD R1,R3,R4 then ADD R2,R3,R7 both read R3. This is <b>not</b> a dependence, because reading doesn’t modify the data.</p></div>
+<div class="c q"><h3><small>Vid 73</small>Data dependencies quiz</h3><pre>I1: MUL R1, R2, R3
+I2: ADD R4, R4, R1
+I3: MUL R1, R5, R6
+I4: SUB R4, R4, R1</pre><div id="d1"></div><div id="d2"></div><div id="d3"></div><div id="d4"></div></div>
+
+<h2 id="haz">Dependencies vs. hazards</h2>
+<div class="c"><h3><small>Vid 75</small>Not every dependence is a problem</h3><div class="g"><div><b>Dependence</b>a property of the program alone</div><div><b>Hazard</b>a dependence that results in incorrect execution; a property of the program and the pipeline</div></div>
+<pre>ADD R1, R2, R3
+MUL R1, R4, R5
+SUB R4, R6, R7
+DIV R10, R4, R8</pre><ul><li>ADD and MUL have an output dependence, but it is never a problem here.</li><li>SUB after MUL has a WAR dependence, also never a problem.</li><li>A true dependence (SUB → DIV on R4) is a problem if we don’t stall and wait for the result. DIV is in decode while SUB is still in the ALU.</li></ul><p>A situation where a dependence can cause a problem is a hazard. Not all true dependencies are hazards.</p></div>
+<div class="c"><h3>Distance matters</h3><pre>ADD R1, R2, R3
+MUL R7, R4, R5
+SUB R4, R6, R7
+DIV R10, R4, R8
+XOR R11, R1, R7</pre><p>XOR reads what ADD and MUL produce. When XOR is in decode, DIV is in ALU, SUB in Mem and MUL in Write. If MUL writes at the end of the cycle and XOR reads at the start, XOR gets the <b>previous value</b> of R7: a hazard. ADD has already written R1, so that one is safe. Under this timing, RAW is a hazard when the two instructions are <b>3 or fewer apart</b>.</p>
+<label>Instructions apart: <b id="kv"></b><input type="range" id="k" min="1" max="5" value="3"></label><label><input type="checkbox" id="half"> Write in 1st half, read in 2nd half (as in Vid 67)</label><p id="ko"></p></div>
+<div class="c q"><h3><small>Vid 76</small>Dependencies and hazards quiz</h3><p>Three stages: Fetch/Decode, Read reg/ALU, Mem/Write reg. The first instruction is ADD R1, R2, R3.</p><div id="h1"></div><div id="h2"></div><div id="h3"></div></div>
+
+<h2 id="fix">Handling hazards</h2>
+<div class="c"><h3><small>Vid 78</small>Detect, then flush, stall or forward</h3><p>Detect hazard situations, then:</p><ul><li><b>Flush</b> dependent instructions. A control dependence that becomes a hazard <b>must</b> be flushed; we can’t stall or fix it. Example: after BEQ R1,R2,Label, the fetched ADD and SUB are thrown away.</li><li><b>Stall</b> dependent instructions. This works for data dependencies.</li><li><b>Forward</b>: fix the values read by dependent instructions by passing the produced value to the consumer. Example: ADD R1,R2,R3 passes R1 from the ALU to SUB R4,R1,R5.</li></ul><p>Forwarding doesn’t always work. Sometimes the value is produced later than the point where it is needed, so it isn’t anywhere in the pipeline yet. Then we must stall.</p></div>
+<div class="c q"><h3><small>Vid 79</small>Flush, stall and forward quiz</h3><p>Stages: Fetch, Read, ALU/Branch, Mem, Write.</p><div id="f1"></div><div id="f2"></div><div id="f3"></div>
+<details><summary>Full solution table</summary><div class="scroll"><table><tr><th>Instructions</th><th>Flush</th><th>Stall</th><th>Forward</th></tr><tr><td>ADD R4,R5,R6 and SUB R5,R4,R3 after BNE R1,R0,Label</td><td>✓</td><td>–</td><td>–</td></tr><tr><td>LW R1,0(R1) after MUL R1,R2,R3</td><td>✕</td><td>–</td><td>✓</td></tr><tr><td>ADD R1,R1,R1 after LW</td><td>✕</td><td>✓</td><td>✓</td></tr></table></div><p>The last ADD could stall 2 cycles. Or it can stall only 1 cycle: at the end of that cycle the value is in the pipeline, so we forward it.</p></details></div>
+
+<h2 id="depth">How many stages?</h2>
+<div class="c"><h3><small>Vid 81</small>Balance CPI and cycle time</h3><p>Ideal CPI = 1. More stages mean:</p><div class="g"><div><b>CPI ↑</b>because of more hazards</div><div><b>Cycle time ↓</b>because of less work per stage</div></div><div class="f">Time = instructions × CPI × cycle time</div>
+<svg id="st" viewBox="0 0 600 260" role="img" aria-label="Execution time is lowest at 30 to 40 stages while power keeps rising"></svg>
+<p><b style="color:var(--tot)">Execution time</b> and <b style="color:var(--cpu)">power</b> against number of stages (illustrative shapes).</p>
+<div class="g"><div><b>30–40</b>stages is best for performance alone</div><div><b>10–15</b>stages in real processors, balancing performance and power</div></div></div>
+<div class="c"><h3><small>Vid 82</small>Outro</h3><p>We now know how pipelines work, and how they balance increasing frequency against the stalls and flushes caused by hazards. Since every processor uses pipelines, we will use this knowledge for the more advanced topics in the next few lessons.</p></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function quiz(id,q,opts,a,why){const d=$(id),p=document.createElement('p'),o=document.createElement('p'),row=document.createElement('div');p.textContent=q;opts.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{row.querySelectorAll('button').forEach(x=>x.className='');b.className=i==a?'ok':'no';o.textContent=i==a?'Correct. '+why:'Not quite, try again.'};row.append(b)});o.setAttribute('aria-live','polite');d.append(p,row,o)}
+function step(id,head,rows){const d=$(id);let k=1;const draw=()=>{d.innerHTML='<div class="scroll"><table><tr>'+head.split('|').map(h=>`<th>${h}</th>`).join('')+'</tr>'+rows.slice(0,k).map((r,i)=>`<tr><th>C${i+1}</th>`+r.split('|').map(c=>`<td class="${c[0]=='✕'?'x':c=='bubble'?'u':''}">${c}</td>`).join('')+'</tr>').join('')+'</table></div><button>Next cycle</button><button>Restart</button>';const [n,z]=d.querySelectorAll('button');n.onclick=()=>{k=Math.min(k+1,rows.length);draw()};z.onclick=()=>{k=1;draw()}};draw()}
+step('t1','|F|D|A|M|W',['I1||||','I2|I1|||','I3|I2|I1||','I4|I3|I2|I1|','I5|I4|I3|I2|I1']);
+const H='|Fetch|Decode|ALU|Mem|Wr reg',A='ADD R3,R2,1',B='ADD R2,R1,1',L='LW R1',u='bubble';
+const s=[`${A}|${B}|${L}||`,`${A}|${B}|${u}|${L}|`,`${A}|${B}|${u}|${u}|${L}`];
+step('t2',H,[...s,`MUL …|${A}|${B}|${u}|${u}`]);
+step('t3',H,[...s,`JUMP|${A}|${B}|${u}|${u}`,'SUB …|JUMP|||','✕ ADD …|✕ SUB …|JUMP||','correct target|✕|✕|JUMP|']);
+quiz('q1','Wash, dry and fold take 1 hour each. How long do 10 loads take when pipelined?',['30 hours','13 hours','12 hours','10 hours'],2,'3 + 9 = 12 hours, against 30 without pipelining.');
+quiz('q2','5-stage pipeline, 10 instructions. How many cycles without pipelining?',['14','50','45'],1,'10 × 5.');
+quiz('q2','And with pipelining?',['10','15','14'],2,'5 + 1 × 9.');
+quiz('q3','What is the actual CPI?',['1.25','2.25','2.5','3.5'],1,'1 + 0.25 × 5.');
+const D=['RAW','WAR','WAW','None'];
+quiz('d1','I1 → I2',D,0,'I2 reads the R1 that I1 writes.');
+quiz('d2','I1 → I3',D,2,'Both write R1.');
+quiz('d3','I1 → I4',D,3,'I3 overwrites R1 before I4 reads it.');
+quiz('d4','I2 → I3',D,1,'I2 reads R1, then I3 writes it.');
+const Z=['Dependence and hazard','Dependence, no hazard','No dependence'];
+quiz('h1','SUB R5, R1, R4 (next instruction)',Z,0,'It reads R1 in the same cycle ADD is writing it.');
+quiz('h2','DIV R6, R1, R7 (two later)',Z,1,'ADD has finished writing R1.');
+quiz('h3','MUL R7, R1, R8 (three later)',Z,1,'R1 is long since written.');
+const G=['Flush','Forward only','Stall 1 cycle, then forward'];
+quiz('f1','ADD R4,R5,R6 and SUB R5,R4,R3 fetched after a taken BNE R1,R0,Label',G,0,'Control hazards must be flushed.');
+quiz('f2','LW R1,0(R1) right after MUL R1,R2,R3',G,1,'The MUL result is ready in time.');
+quiz('f3','ADD R1,R1,R1 right after that LW',G,2,'The loaded value only exists after Mem.');
+function cpi(){const b=+$('br').value,p=+$('pe').value;$('bv').textContent=b+'% of instructions';$('pv').textContent=p+' cycles';$('cpi').textContent='CPI = '+(1+b*p/100).toFixed(2)}
+function haz(){const k=+$('k').value,n=Math.max(0,($('half').checked?3:4)-k);$('kv').textContent=k;$('ko').textContent=n?`Hazard: without forwarding, stall ${n} cycle${n>1?'s':''}.`:'No hazard: the value is already written.'}
+$('br').oninput=$('pe').oninput=cpi;$('k').oninput=$('half').onchange=haz;cpi();haz();
+const X=n=>40+(n-5)*10,path=(f,c)=>{let p='';for(let n=5;n<=60;n++)p+=(n>5?'L':'M')+X(n)+' '+f(n);return `<path d="${p}" fill="none" stroke="var(${c})" stroke-width="3"/>`};
+$('st').innerHTML=`<rect x="${X(30)}" y="20" width="100" height="210" fill="var(--line)" opacity=".5"/><path d="M40 10V230H590" fill="none" stroke="currentColor"/>`+path(n=>230-(1+((n-35)/18)**2)*52,'--tot')+path(n=>225-n*3,'--cpu')+`<text x="${X(35)}" y="35" text-anchor="middle">30–40</text><text x="320" y="252" text-anchor="middle">Number of stages</text>`;
+</script>
+</body>
+</html>
